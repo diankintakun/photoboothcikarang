@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photobooth Festival #DariKamar Cikarang</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --kintakun-red: #E61C24;
+            --luxury-gold: #D4AF37;
+            --pure-white: #FFFFFF;
+            --glass-white: rgba(255, 255, 255, 0.98);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #fcfcfc;
+            background-image: radial-gradient(#D4AF37 0.5px, transparent 0.5px);
+            background-size: 20px 20px;
+            color: #333;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            z-index: 10;
+        }
+
+        .header h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.2rem;
+            margin: 0;
+            color: #1a1a1a;
+            text-transform: uppercase;
+        }
+
+        .header h1 span { color: var(--luxury-gold); }
+
+        /* Area Kamera */
+        #booth-wrapper {
+            position: relative;
+            width: 75vh;
+            max-width: 600px;
+            aspect-ratio: 4/3;
+            border: 8px solid var(--pure-white);
+            border-radius: 30px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 25px 50px rgba(212, 175, 55, 0.15);
+        }
+
+        video {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #countdown {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 10rem;
+            font-weight: 800;
+            font-family: 'Montserrat';
+            color: var(--luxury-gold);
+            z-index: 10;
+            display: none;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Tombol Utama */
+        .main-btn {
+            margin-top: 1.5rem;
+            padding: 1.2rem 4rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            background: linear-gradient(135deg, var(--luxury-gold), #B8860B);
+            color: white;
+            transition: 0.3s;
+            box-shadow: 0 8px 20px rgba(184, 134, 11, 0.3);
+            text-transform: uppercase;
+        }
+
+        .main-btn:hover { transform: translateY(-3px); filter: brightness(1.1); }
+        .main-btn:disabled { background: #ccc; box-shadow: none; cursor: not-allowed; }
+
+        /* Modal Hasil */
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--glass-white);
+            backdrop-filter: blur(15px);
+            z-index: 100;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 3rem;
+            padding: 2rem;
+        }
+
+        #final-canvas {
+            height: 90vh;
+            aspect-ratio: 1/3;
+            border-radius: 5px;
+            border: 5px solid white;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .side-panel {
+            max-width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .qr-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.1);
+            border: 1px solid #f0f0f0;
+        }
+
+        .status-badge {
+            background: #27ae60;
+            color: white;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            text-align: center;
+            display: none;
+        }
+
+        .hidden-canvas { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Festival <span>#DariKamar</span> Cikarang</h1>
+    </div>
+
+    <div id="booth-wrapper">
+        <video id="video" autoplay playsinline></video>
+        <div id="countdown">3</div>
+    </div>
+
+    <button id="start-btn" class="main-btn" onclick="startSession()">Mulai Ambil Foto</button>
+
+    <div id="result-modal">
+        <canvas id="final-canvas"></canvas>
+        <div class="side-panel">
+            <div>
+                <h2 style="margin:0; font-family:Montserrat; font-size: 1.8rem;">Photo Strip Ready! ✨</h2>
+                <p style="margin:5px 0 0; color: #666;">Ukuran: 5cm x 15cm (2x6 inci)</p>
+            </div>
+            
+            <div class="qr-card">
+                <div id="qr-code"></div>
+                <span style="font-size: 0.75rem; font-weight: 700; color: var(--luxury-gold); margin-top: 10px;">SCAN UNTUK SIMPAN</span>
+            </div>
+
+            <div id="upload-status" class="status-badge">✓ Tersimpan di Cloud</div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="main-btn" style="margin:0; width: 100%; background: #222;" onclick="printPhoto()">Cetak Sekarang</button>
+                <button class="main-btn" style="margin:0; width: 100%; background: #f0f0f0; color: #333; box-shadow: none;" onclick="closeModal()">Ambil Ulang (Re-take)</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="worker-canvas" class="hidden-canvas" width="1000" height="3000"></canvas>
+
+    <script>
+        // PENTING: Ganti URL ini dengan URL Web App Apps Script terbaru kamu
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwVDch9SfDOcVkA6kYywT7gGe_rbNg179oW5dTsUMCrptBwrphJULzBh-O1nBVsgpyF/exec"; 
+        const DRIVE_LINK = "https://drive.google.com/drive/folders/1dP6bnoGAPmycMfp8qrTMXNWHW--Cfo8Y?usp=drive_link";
+
+        const video = document.getElementById('video');
+        const countdownEl = document.getElementById('countdown');
+        const workerCanvas = document.getElementById('worker-canvas');
+        const ctx = workerCanvas.getContext('2d');
+        const photos = [];
+
+        // Inisialisasi Kamera
+        async function init() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 960 } });
+                video.srcObject = stream;
+            } catch (err) {
+                alert("Akses kamera ditolak atau tidak ditemukan.");
+            }
+        }
+
+        // Mulai Sesi Foto
+        async function startSession() {
+            const btn = document.getElementById('start-btn');
+            btn.disabled = true;
+            btn.innerText = "FOKUS KE KAMERA...";
+            
+            photos.length = 0; // Reset array foto
+
+            for (let i = 0; i < 3; i++) {
+                await runCountdown(3);
+                await capture();
+            }
+            await buildStripTemplate();
+        }
+
+        function runCountdown(sec) {
+            return new Promise(resolve => {
+                let count = sec;
+                countdownEl.style.display = 'block';
+                countdownEl.innerText = count;
+                const timer = setInterval(() => {
+                    count--;
+                    if (count <= 0) {
+                        clearInterval(timer);
+                        countdownEl.style.display = 'none';
+                        resolve();
+                    }
+                    countdownEl.innerText = count;
+                }, 1000);
+            });
+        }
+
+        // Tangkap Foto
+        function capture() {
+            return new Promise(resolve => {
+                const temp = document.createElement('canvas');
+                temp.width = video.videoWidth; 
+                temp.height = video.videoHeight;
+                const tCtx = temp.getContext('2d');
+                
+                // Mirroring agar natural
+                tCtx.translate(temp.width, 0);
+                tCtx.scale(-1, 1);
+                tCtx.drawImage(video, 0, 0);
+                
+                const img = new Image();
+                img.onload = () => {
+                    photos.push(img);
+                    resolve();
+                };
+                img.src = temp.toDataURL('image/jpeg', 0.9);
+            });
+        }
+
+        // Susun Template Strip (ASYNCHRONOUS - Mencegah foto hilang)
+        async function buildStripTemplate() {
+            // 1. Reset & Background Putih
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, 1000, 3000);
+
+            // 2. Setting Layout
+            const imgW = 900;
+            const imgH = 675;
+            const startY = 220;
+            const gap = 80;
+
+            // 3. Gambar Foto (Pastikan urutan 1, 2, 3)
+            for (let i = 0; i < photos.length; i++) {
+                const yPos = startY + (i * (imgH + gap));
+                
+                // Shadow/Border Emas tipis
+                ctx.strokeStyle = "#D4AF37";
+                ctx.lineWidth = 4;
+                ctx.strokeRect(50, yPos, imgW, imgH);
+                
+                // Gambar foto dari array
+                ctx.drawImage(photos[i], 50, yPos, imgW, imgH);
+            }
+
+            // 4. Branding Bawah
+            ctx.fillStyle = "#E61C24";
+            ctx.font = "bold 75px Montserrat";
+            ctx.textAlign = "center";
+            ctx.fillText("KINTAKUN", 500, 2650);
+            
+            ctx.fillStyle = "#333";
+            ctx.font = "600 35px Poppins";
+            ctx.fillText("Festival #DariKamar Cikarang", 500, 2730);
+
+            ctx.fillStyle = "#D4AF37";
+            ctx.fillRect(50, 2800, 900, 4);
+
+            showResult();
+        }
+
+        function showResult() {
+            const finalCanvas = document.getElementById('final-canvas');
+            const fCtx = finalCanvas.getContext('2d');
+            finalCanvas.width = 1000; 
+            finalCanvas.height = 3000;
+            fCtx.drawImage(workerCanvas, 0, 0);
+
+            document.getElementById('result-modal').style.display = 'flex';
+            
+            // Generate QR
+            document.getElementById('qr-code').innerHTML = "";
+            new QRCode(document.getElementById("qr-code"), { 
+                text: DRIVE_LINK, 
+                width: 160, 
+                height: 160,
+                correctLevel: QRCode.CorrectLevel.H 
+            });
+
+            uploadToDrive();
+        }
+
+        // Upload ke Drive
+        async function uploadToDrive() {
+            const dataUrl = workerCanvas.toDataURL('image/jpeg', 0.8);
+            try {
+                await fetch(WEB_APP_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    body: JSON.stringify({ 
+                        image: dataUrl, 
+                        filename: `KintakunBooth_${Date.now()}.jpg` 
+                    })
+                });
+                document.getElementById('upload-status').style.display = 'block';
+            } catch (e) {
+                console.log("Upload background...");
+            }
+        }
+
+        // Fungsi Cetak
+        function printPhoto() {
+            const data = workerCanvas.toDataURL('image/jpeg');
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html>
+                <head>
+                    <style>
+                        @page { size: 2in 6in; margin: 0; }
+                        body { margin: 0; }
+                        img { width: 100%; height: auto; }
+                    </style>
+                </head>
+                <body onload="window.print(); window.close();">
+                    <img src="${data}">
+                </body>
+                </html>
+            `);
+            win.document.close();
+        }
+
+        function closeModal() {
+            document.getElementById('result-modal').style.display = 'none';
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('start-btn').innerText = "Mulai Ambil Foto";
+            document.getElementById('upload-status').style.display = 'none';
+        }
+
+        init();
+    </script>
+</body>
+</html>
